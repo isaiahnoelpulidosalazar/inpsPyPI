@@ -22,9 +22,10 @@ pip install inpsPyPI
   - [Excellent Reader (Excel Helper)](#excellent-reader-excel-helper)
   - [SimpleFileHandler](#simplefilehandler)
 - [Algorithms & Cryptography](#algorithms--cryptography)
-  - [Sort](#sort)
   - [Cipher](#cipher)
+  - [Sort](#sort)
 - [Validation & Utilities](#validation--utilities)
+  - [Area Calculator](#area-calculator)
   - [Check](#check)
   - [Convert](#convert)
   - [Flask Jsonify Helper (`bake`)](#flask-jsonify-helper-bake)
@@ -262,6 +263,34 @@ Cipher.transposition_cipher("HELLO WORLD")
 ---
 
 ## Validation & Utilities
+
+### AreaCalculator
+
+Geometric calculations for 2D shapes and 3D surface areas.
+
+```python
+from inpsPyPI import *
+
+# --- 2D Shapes ---
+square_area(4.0)                                    # 16.0
+rectangle_area(4.0, 5.0)                            # 20.0
+triangle_area(10.0, 4.0)                            # 20.0
+circle_area(5.0)                                    # 78.54
+sector_area(5.0, 60.0)                              # 13.09
+segment_area(5.0, 60.0)                             # 2.26
+
+# Polygon (Shoelace Formula)
+vertices = [(0, 0), (4, 0), (4, 3), (0, 3)]
+polygon_shoelace_area(vertices)                    # 12.0
+
+# --- 3D Surface Areas ---
+cube_surface_area(3.0)                               # 54.0
+cylinder_surface_area(3.0, 10.0)                    # 245.04
+sphere_surface_area(3.0)                             # 113.10
+
+```
+
+---
 
 ### Check
 

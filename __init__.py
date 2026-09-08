@@ -1,3 +1,4 @@
+from .area_calculator import *
 from .builder_for_flask_jsonify import bake
 from .dictionarily import Dictionarily
 from .easy_sql import EasySQL
@@ -25,4 +26,4 @@ __all__ = [
 # python -m unittest -b test_all.py
 
 # changes:
-# - add new area_calculator program
+# - update README.md
