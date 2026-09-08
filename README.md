@@ -200,6 +200,32 @@ content = SimpleFileHandler.read("sample.txt")
 
 ## Algorithms & Cryptography
 
+### Cipher
+
+Classical text ciphers for uppercase alphabetic characters (spaces and non-alphabetic characters are preserved).
+
+```python
+from inpsPyPI.cipher import Cipher
+
+# Caesar Cipher
+Cipher.caesar_cipher("HELLO WORLD", 3)
+# -> 'KHOOR ZRUOG'
+
+# Keyword Cipher
+Cipher.keyword_cipher("HELLO WORLD", "KEYWORD")
+# -> 'AOGGJ UJNGW'
+
+# Giovanni Cipher (Keyword cipher with rotational offset)
+Cipher.giovanni_cipher("HELLO WORLD", "KEYWORD", "C")
+# -> 'RYCCH SHLCE'
+
+# Transposition Cipher (Interleaves even/odd indices, removes spaces)
+Cipher.transposition_cipher("HELLO WORLD")
+# -> 'HLOOLELWRD'
+```
+
+---
+
 ### Sort
 
 A collection of sorting algorithms.
@@ -232,32 +258,6 @@ sorted_data = sort.quicksort(data)
 
 uniform_floats = [0.89, 0.56, 0.65, 0.12, 0.66]
 sorted_floats = sort.bucket_sort_uniform(uniform_floats)
-```
-
----
-
-### Cipher
-
-Classical text ciphers for uppercase alphabetic characters (spaces and non-alphabetic characters are preserved).
-
-```python
-from inpsPyPI.cipher import Cipher
-
-# Caesar Cipher
-Cipher.caesar_cipher("HELLO WORLD", 3)
-# -> 'KHOOR ZRUOG'
-
-# Keyword Cipher
-Cipher.keyword_cipher("HELLO WORLD", "KEYWORD")
-# -> 'AOGGJ UJNGW'
-
-# Giovanni Cipher (Keyword cipher with rotational offset)
-Cipher.giovanni_cipher("HELLO WORLD", "KEYWORD", "C")
-# -> 'RYCCH SHLCE'
-
-# Transposition Cipher (Interleaves even/odd indices, removes spaces)
-Cipher.transposition_cipher("HELLO WORLD")
-# -> 'HLOOLELWRD'
 ```
 
 ---
