@@ -69,4 +69,4 @@ __all__ = [
 # python -m unittest -b test_all.py
 
 # changes:
-# - update init
+# - update package building
