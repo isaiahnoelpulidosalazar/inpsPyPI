@@ -25,3 +25,4 @@ classifiers = [
 Homepage = "https://github.com/isaiahnoelpulidosalazar/inpsPyPI"
 
 [tool.hatch.build.targets.wheel]
+packages = ["inpsPyPI"]
