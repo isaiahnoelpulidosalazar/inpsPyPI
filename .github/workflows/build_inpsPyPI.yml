@@ -30,7 +30,7 @@ jobs:
           CHANGES=$(python3 -c "
           import re
           from pathlib import Path
-          init_content = Path('__init__.py').read_text()
+          init_content = Path('inpsPyPI/__init__.py').read_text()
           match = re.search(r'# changes:\s*\n((?:\s*#\s*-.*\n?)+)', init_content, re.IGNORECASE)
           if match:
               # Clean up the # and spaces
