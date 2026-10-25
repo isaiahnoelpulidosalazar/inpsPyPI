@@ -1,58 +1,56 @@
 import base64
 
+
 class Convert:
     @staticmethod
     def reverse(string: str) -> str:
         return string[::-1]
-    
+
     @staticmethod
     def to_real_name(string: str) -> str:
-        return string[0].upper() + string[1:].lower() if string else string
+        return string.capitalize()
 
     @staticmethod
     def to_base64(string: str) -> str:
-        return base64.b64encode(string.encode('utf-8')).decode('utf-8')
+        return base64.b64encode(string.encode("utf-8")).decode("ascii")
 
     @staticmethod
     def from_base64(string: str) -> str:
-        return base64.b64decode(string.encode('utf-8')).decode('utf-8')
+        return base64.b64decode(string).decode("utf-8")
 
     @staticmethod
     def to_byte_array(string: str) -> bytes:
-        return string.encode('utf-8')
+        return string.encode("utf-8")
 
     @staticmethod
     def from_byte_array(array: bytes) -> str:
-        return array.decode('utf-8')
+        return array.decode("utf-8")
+
+    # Hex/binary work on UTF-8 *bytes*, so every character round-trips.
+    @staticmethod
+    def to_hex(string: str) -> str:
+        return string.encode("utf-8").hex().upper()
 
     @staticmethod
     def from_hex(string: str) -> str:
-        return "".join(chr(int(string[i:i+2], 16)) for i in range(0, len(string), 2))
-
-    @staticmethod
-    def from_binary(string: str) -> str:
-        return "".join(chr(int(string[i:i+8], 2)) for i in range(0, len(string), 8))
+        return bytes.fromhex(string).decode("utf-8")
 
     @staticmethod
     def to_binary(string: str) -> str:
-        return "".join(format(ord(c), '08b') for c in string)
+        return "".join(f"{b:08b}" for b in string.encode("utf-8"))
 
     @staticmethod
-    def to_hex(string: str) -> str:
-        return "".join(format(ord(c), '02X') for c in string)
+    def from_binary(string: str) -> str:
+        return bytes(int(string[i:i + 8], 2) for i in range(0, len(string), 8)).decode("utf-8")
 
     @staticmethod
     def to_int(string: str) -> int:
         return int(string)
 
-    @staticmethod
-    def to_double(string: str) -> float:
-        return float(string)
-
-    @staticmethod
-    def to_long(string: str) -> int:
-        return int(string)
+    to_long = to_int  # aliases instead of duplicate bodies
 
     @staticmethod
     def to_float(string: str) -> float:
         return float(string)
+
+    to_double = to_float

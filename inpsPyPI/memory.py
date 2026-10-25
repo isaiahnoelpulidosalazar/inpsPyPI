@@ -12,7 +12,7 @@ class Memory:
         self.storage.remove(data)
 
     def remove_at(self, index):
-        self.storage.pop(index)
+        return self.storage.pop(index)  # returns the removed item
 
     def get(self, index):
         return self.storage[index]
@@ -21,4 +21,10 @@ class Memory:
         return len(self.storage)
 
     def clear(self):
-        self.storage = []
+        self.storage.clear()
+
+    __len__ = count
+    __contains__ = contains
+
+    def __iter__(self):
+        return iter(self.storage)

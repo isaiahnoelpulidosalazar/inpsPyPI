@@ -6,16 +6,28 @@ class Stackily:
         self.items.append(item)
 
     def peek(self):
-        return self.items[len(self.items) - 1]
+        if not self.items:
+            raise IndexError("peek from empty stack")
+        return self.items[-1]
 
     def pop(self):
-        self.items.pop()
+        if not self.items:
+            raise IndexError("pop from empty stack")
+        return self.items.pop()  # now returns the item (was None)
 
     def size(self):
         return len(self.items)
 
     def is_empty(self):
-        return len(self.items) == 0
-    
+        return not self.items
+
     def to_list(self):
-        return self.items
+        return list(self.items)  # copy: no aliasing of internal state
+
+    __len__ = size
+
+    def __bool__(self):
+        return bool(self.items)
+
+    def __iter__(self):
+        return reversed(self.items)  # top-first, natural for a stack

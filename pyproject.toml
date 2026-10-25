@@ -4,25 +4,29 @@ build-backend = "hatchling.build"
 
 [project]
 name = "inpsPyPI"
-version = "1.0.15"
+version = "2.0.0"
 description = "PyPI package designed to make development in Python easier."
 readme = "README.md"
 authors = [
     { name="Isaiah Noel Pulido Salazar", email="isaiahnoelpulidosalazar@gmail.com" }
 ]
-dependencies = [
-    "openpyxl",
-    "unidecode"
-]
+dependencies = []
 requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
+    "Typing :: Typed",
 ]
+
+[project.optional-dependencies]
+excel = ["openpyxl>=3.1"]
 
 [project.urls]
 Homepage = "https://github.com/isaiahnoelpulidosalazar/inpsPyPI"
 
 [tool.hatch.build.targets.wheel]
 packages = ["inpsPyPI"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

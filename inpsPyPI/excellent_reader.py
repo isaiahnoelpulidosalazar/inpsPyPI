@@ -1,114 +1,99 @@
-import openpyxl
-import unidecode
-from openpyxl.utils import get_column_letter, column_index_from_string
+"""Read/write column data in .xlsx files. Requires: pip install inpsPyPI[excel]
 
-def _get_column_letter(column):
-    if isinstance(column, int):
-        return get_column_letter(column)
-    return str(column).upper()
+Errors (FileNotFoundError, IndexError, ...) propagate to the caller instead of
+being printed and swallowed.
+"""
+from __future__ import annotations
 
-def _read_column(sheet, column_letter, skip_rows=2):
-    column_data =[]
-    counter = 0
-    for cell in sheet[column_letter]:
-        if counter >= skip_rows:
-            val = str(cell.value).upper()
-            column_data.append(val)
-        counter += 1
-    return column_data
+from collections.abc import Iterator
+from contextlib import contextmanager
 
-def _write_column(sheet, column_letter, value, skip_rows=2):
-    col_idx = column_index_from_string(column_letter)
-    
+try:
+    import openpyxl
+    from openpyxl.utils import column_index_from_string
+except ImportError as exc:  # openpyxl is an optional extra
+    raise ImportError(
+        "excellent_reader needs openpyxl: pip install inpsPyPI[excel]"
+    ) from exc
+
+
+def _col_index(column: int | str) -> int:
+    return column if isinstance(column, int) else column_index_from_string(str(column).upper())
+
+
+@contextmanager
+def _open(path: str, *, write: bool = False) -> Iterator["openpyxl.Workbook"]:
+    # read_only is much faster/lighter; wb.close() always runs (no file-handle leak).
+    wb = openpyxl.load_workbook(path, read_only=not write)
+    try:
+        yield wb
+        if write:
+            wb.save(path)  # only reached if no exception occurred
+    finally:
+        wb.close()
+
+
+def _sheet_names(wb, index: int | None) -> list[str]:
+    return wb.sheetnames if index is None else [wb.sheetnames[index]]
+
+
+def _read_column(ws, col: int, skip_rows: int) -> list[str]:
+    rows = ws.iter_rows(min_row=skip_rows + 1, min_col=col, max_col=col, values_only=True)
+    # None -> "" instead of the literal string "NONE"
+    return ["" if v is None else str(v).upper() for (v,) in rows]
+
+
+def _write_column(ws, col: int, value, skip_rows: int) -> None:
+    start = skip_rows + 1
     if isinstance(value, (list, tuple)):
-        for i, val in enumerate(value):
-            sheet.cell(row=skip_rows + 1 + i, column=col_idx, value=val)
+        for offset, v in enumerate(value):
+            ws.cell(row=start + offset, column=col, value=v)
     else:
-        max_row = sheet.max_row
-        start_row = skip_rows + 1
-        
-        if max_row < start_row:
-            sheet.cell(row=start_row, column=col_idx, value=value)
-        else:
-            for row in range(start_row, max_row + 1):
-                sheet.cell(row=row, column=col_idx, value=value)
+        for row in range(start, max(ws.max_row, start) + 1):
+            ws.cell(row=row, column=col, value=value)
+
+
+def _get(excel_file, column, index, skip_rows) -> dict[str, list[str]]:
+    col = _col_index(column)
+    with _open(excel_file) as wb:
+        return {n.upper(): _read_column(wb[n], col, skip_rows) for n in _sheet_names(wb, index)}
+
+
+def _set(excel_file, column, index, value, skip_rows) -> bool:
+    col = _col_index(column)
+    with _open(excel_file, write=True) as wb:
+        for n in _sheet_names(wb, index):
+            _write_column(wb[n], col, value, skip_rows)
+    return True  # kept for backwards compatibility
+
 
 def get_n_column_from_sheet_index(excel_file, index, column, skip_rows=2):
-    try:
-        workbook = openpyxl.load_workbook(excel_file)
-        sheet_name = workbook.sheetnames[index]
-        sheet = workbook[sheet_name]
-        
-        col_letter = _get_column_letter(column)
-        data = {str(sheet_name).upper(): _read_column(sheet, col_letter, skip_rows)}
-        return data
-    except FileNotFoundError:
-        print(f"Error: The file '{excel_file}' was not found.")
-        return None
-    except Exception as e:
-        print(f"An error occurred: {e}")
-        return None
+    return _get(excel_file, column, index, skip_rows)
+
 
 def get_first_column_from_sheet_index(excel_file, index, skip_rows=2):
-    return get_n_column_from_sheet_index(excel_file, index, 'A', skip_rows)
+    return _get(excel_file, "A", index, skip_rows)
+
 
 def get_n_column_from_all_sheets(excel_file, column, skip_rows=2):
-    try:
-        workbook = openpyxl.load_workbook(excel_file)
-        col_letter = _get_column_letter(column)
-        data = {}
-        for sheet_name in workbook.sheetnames:
-            sheet = workbook[sheet_name]
-            data[str(sheet_name).upper()] = _read_column(sheet, col_letter, skip_rows)
-        return data
-    except FileNotFoundError:
-        print(f"Error: The file '{excel_file}' was not found.")
-        return None
-    except Exception as e:
-        print(f"An error occurred: {e}")
-        return None
+    return _get(excel_file, column, None, skip_rows)
+
 
 def get_first_column_from_all_sheets(excel_file, skip_rows=2):
-    return get_n_column_from_all_sheets(excel_file, 'A', skip_rows)
+    return _get(excel_file, "A", None, skip_rows)
+
 
 def set_n_column_from_sheet_index(excel_file, index, column, value, skip_rows=2):
-    try:
-        workbook = openpyxl.load_workbook(excel_file)
-        sheet_name = workbook.sheetnames[index]
-        sheet = workbook[sheet_name]
-        
-        col_letter = _get_column_letter(column)
-        _write_column(sheet, col_letter, value, skip_rows)
-        
-        workbook.save(excel_file)
-        return True
-    except FileNotFoundError:
-        print(f"Error: The file '{excel_file}' was not found.")
-        return False
-    except Exception as e:
-        print(f"An error occurred: {e}")
-        return False
+    return _set(excel_file, column, index, value, skip_rows)
+
 
 def set_first_column_from_sheet_index(excel_file, index, value, skip_rows=2):
-    return set_n_column_from_sheet_index(excel_file, index, 'A', value, skip_rows)
+    return _set(excel_file, "A", index, value, skip_rows)
+
 
 def set_n_column_from_all_sheets(excel_file, column, value, skip_rows=2):
-    try:
-        workbook = openpyxl.load_workbook(excel_file)
-        col_letter = _get_column_letter(column)
-        
-        for sheet_name in workbook.sheetnames:
-            sheet = workbook[sheet_name]
-            _write_column(sheet, col_letter, value, skip_rows)
-            
-        workbook.save(excel_file)
-        return True
-    except FileNotFoundError:
-        print(f"Error: The file '{excel_file}' was not found.")
-        return False
-    except Exception as e:
-        print(f"An error occurred: {e}")
-        return False
+    return _set(excel_file, column, None, value, skip_rows)
+
 
 def set_first_column_from_all_sheets(excel_file, value, skip_rows=2):
-    return set_n_column_from_all_sheets(excel_file, 'A', value, skip_rows)
+    return _set(excel_file, "A", None, value, skip_rows)

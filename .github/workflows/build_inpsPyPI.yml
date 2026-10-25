@@ -2,90 +2,85 @@ name: Build inpsPyPI
 
 on:
   push:
+    branches: [main]            # was: every branch
   workflow_dispatch:
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false     # never kill a half-finished publish
+
 permissions:
-  contents: write
-  id-token: write
+  contents: read                # least privilege by default; jobs elevate individually
 
 jobs:
-  deploy:
+  test:                          # nothing ships if tests fail
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[excel]" pytest
+      - run: python -m pytest -q
 
-      - name: Get Version and Changes
-        id: metadata
-        run: |
-          # 1. Get Version from pyproject.toml
-          VERSION=$(grep -m 1 "version =" pyproject.toml | cut -d '"' -f 2)
-          
-          # 2. Get Changes from __init__.py (looks for everything after '# changes:')
-          # This script finds the package folder and reads the __init__.py
-          CHANGES=$(python3 -c "
-          import re
-          from pathlib import Path
-          init_content = Path('inpsPyPI/__init__.py').read_text()
-          match = re.search(r'# changes:\s*\n((?:\s*#\s*-.*\n?)+)', init_content, re.IGNORECASE)
-          if match:
-              # Clean up the # and spaces
-              lines = [line.strip().lstrip('#').strip() for line in match.group(1).strip().splitlines()]
-              print('\n'.join(lines))
-          else:
-              print('- No changes specified.')
-          ")
-
-          # Save to environment for next steps
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "TAG_NAME=inpsPyPI-v$VERSION" >> $GITHUB_ENV
-          
-          # Save multi-line changes to a special GitHub environment file
-          echo "CHANGES<<EOF" >> $GITHUB_ENV
-          echo "$CHANGES" >> $GITHUB_ENV
-          echo "EOF" >> $GITHUB_ENV
-
-      - name: Build package
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      exists: ${{ steps.meta.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"      # pinned for reproducibility (tomllib needs >=3.11)
+      - id: meta
+        run: python scripts/release_meta.py
+      # Only build when there is something to release
+      - if: steps.meta.outputs.exists == 'false'
         run: |
           pip install build
           python -m build
-      
-      - name: Check if tag exists
-        id: tag_check
-        run: |
-          if git ls-remote --tags origin | grep -q "refs/tags/${TAG_NAME}$"; then
-            echo "Tag already exists. Skipping publish."
-            echo "exists=true" >> $GITHUB_OUTPUT
-          else
-            echo "Tag does not exist."
-            echo "exists=false" >> $GITHUB_OUTPUT
-          fi
-      
-      - name: Create Release
-        if: steps.tag_check.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
+      - if: steps.meta.outputs.exists == 'false'
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.TAG_NAME }}
-          name: ${{ env.TAG_NAME }}
-          body: |
-            Auto-generated release.
+          name: release
+          path: |
+            dist/
+            RELEASE_NOTES.md
 
-            Version: v${{ env.VERSION }}
-            Built from latest commit.
-
-            Changes:
-            ${{ env.CHANGES }}
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish package
-        if: steps.tag_check.outputs.exists == 'false'
-        uses: pypa/gh-action-pypi-publish@release/v1
+  publish:
+    needs: build
+    if: needs.build.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    environment: pypi             # lets you add a manual approval gate
+    permissions:
+      id-token: write             # OIDC trusted publishing only in this job
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
+          skip-existing: true     # makes re-runs after a failed release step safe
+
+  release:                        # runs AFTER a successful publish, so failures are retryable
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - uses: softprops/action-gh-release@v2   # consider pinning to a commit SHA
+        with:
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: ${{ needs.build.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          body_path: RELEASE_NOTES.md

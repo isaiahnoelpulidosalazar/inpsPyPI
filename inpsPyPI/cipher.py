@@ -1,81 +1,44 @@
+from __future__ import annotations
+
+import string
+
+_ALPHABET = string.ascii_uppercase
+_N = len(_ALPHABET)
+
+
+def _keyed_alphabet(keyword: str) -> str:
+    # dict.fromkeys de-duplicates while preserving order in O(n);
+    # filtering to A-Z prevents an alphabet longer than 26 characters.
+    letters = [c for c in keyword.upper() if c in _ALPHABET]
+    return "".join(dict.fromkeys([*letters, *_ALPHABET]))
+
+
+def _substitute(text: str, cipher_alphabet: str) -> str:
+    # One C-level pass. Characters absent from the table (spaces, digits,
+    # punctuation) pass through untouched.
+    return text.upper().translate(str.maketrans(_ALPHABET, cipher_alphabet))
+
+
 class Cipher:
-    ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    ALPHABET = _ALPHABET
 
     @staticmethod
     def transposition_cipher(text: str) -> str:
         text = text.replace(" ", "").upper()
-        temp = ""
-        temp1 = ""
-        for counter, char in enumerate(text):
-            if counter % 2 == 0:
-                temp += char
-            else:
-                temp1 += char
-        return temp + temp1
-
-    @staticmethod
-    def giovanni_cipher(text: str, keyword: str, key_letter: str) -> str:
-        temp = ""
-        for c in keyword.upper():
-            if c not in temp:
-                temp += c
-
-        temp1 = temp
-        for c in Cipher.ALPHABET:
-            if c not in temp1:
-                temp1 += c
-
-        key_index = Cipher.ALPHABET.index(key_letter.upper())
-        temp2 = temp1[len(temp1) - key_index:] + temp1[:len(temp1) - key_index]
-
-        cipher = ""
-        for c in text.upper():
-            if c == ' ':
-                cipher += " "
-            elif c not in Cipher.ALPHABET:
-                cipher += c
-            else:
-                b = Cipher.ALPHABET.index(c)
-                cipher += temp2[b]
-
-        return cipher
+        return text[::2] + text[1::2]
 
     @staticmethod
     def keyword_cipher(text: str, keyword: str) -> str:
-        temp = ""
-        for c in keyword.upper():
-            if c not in temp:
-                temp += c
+        return _substitute(text, _keyed_alphabet(keyword))
 
-        temp1 = temp
-        for c in Cipher.ALPHABET:
-            if c not in temp1:
-                temp1 += c
-
-        cipher = ""
-        for c in text.upper():
-            if c == ' ':
-                cipher += " "
-            elif c not in Cipher.ALPHABET:
-                cipher += c
-            else:
-                b = Cipher.ALPHABET.index(c)
-                cipher += temp1[b]
-
-        return cipher
+    @staticmethod
+    def giovanni_cipher(text: str, keyword: str, key_letter: str) -> str:
+        alphabet = _keyed_alphabet(keyword)
+        k = _ALPHABET.index(key_letter.upper()) % _N  # ValueError on a non-letter key
+        rotated = alphabet[_N - k:] + alphabet[:_N - k]
+        return _substitute(text, rotated)
 
     @staticmethod
     def caesar_cipher(text: str, shift: int) -> str:
-        temp = Cipher.ALPHABET[shift:] + Cipher.ALPHABET[:shift]
-
-        cipher = ""
-        for c in text.upper():
-            if c == ' ':
-                cipher += " "
-            elif c not in Cipher.ALPHABET:
-                cipher += c
-            else:
-                b = Cipher.ALPHABET.index(c)
-                cipher += temp[b]
-
-        return cipher
+        shift %= _N  # handles shift >= 26 and negative shifts
+        return _substitute(text, _ALPHABET[shift:] + _ALPHABET[:shift])
