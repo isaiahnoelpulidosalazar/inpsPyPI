@@ -5,16 +5,13 @@ import socket
 from collections.abc import Iterable
 from string import digits as _digits, punctuation as _punctuation
 
-# Module-level constants: built once, C-speed set operations.
 _DIGITS = frozenset(_digits)
 _SYMBOLS = frozenset(_punctuation)
-_PH_MOBILE = re.compile(r"(?:09|\+639|639)[0-9]{9}")  # [0-9], not \d (matches Unicode digits)
+_PH_MOBILE = re.compile(r"(?:09|\+639|639)[0-9]{9}")
 _PH_NOISE = re.compile(r"[\s\-()]")
 
 
 class EmailDomainValidator:
-    """Instance-based email domain validator (no shared global state)."""
-
     def __init__(
         self,
         *,
@@ -23,7 +20,6 @@ class EmailDomainValidator:
         domains: Iterable[str] = (),
         use_full_domain: bool = False,
     ):
-        # sets: O(1) membership; lower-cased: case-insensitive matching
         self.names = {n.lower() for n in names}
         self.extensions = {e.lower() for e in extensions}
         self.domains = {d.lower() for d in domains}
@@ -39,7 +35,6 @@ class EmailDomainValidator:
         self.domains.add(s.lower())
 
     def is_valid(self, email: str) -> bool:
-        # The domain is whatever follows the LAST '@'; no exceptions as control flow.
         _, at, domain = email.rpartition("@")
         domain = domain.lower()
         if not at or not domain:
@@ -47,16 +42,10 @@ class EmailDomainValidator:
         if self.use_full_domain:
             return domain in self.domains
         parts = domain.split(".")
-        # Compare against the real TLD (last label): company.co.uk -> "uk"
         return len(parts) >= 2 and parts[0] in self.names and parts[-1] in self.extensions
 
 
 class _LegacyEmail:
-    """Backwards-compatible `Check.Email` API backed by a shared validator.
-
-    Prefer creating your own `EmailDomainValidator` instance.
-    """
-
     _validator = EmailDomainValidator()
 
     @classmethod
@@ -94,7 +83,7 @@ class Check:
 
     @staticmethod
     def is_all_numbers(string: str) -> bool:
-        return _DIGITS.issuperset(string)  # empty string -> True
+        return _DIGITS.issuperset(string)
 
     @staticmethod
     def has_numbers(string: str) -> bool:
