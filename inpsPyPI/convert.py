@@ -1,6 +1,5 @@
 import base64
 
-
 class Convert:
     @staticmethod
     def reverse(string: str) -> str:
@@ -26,7 +25,6 @@ class Convert:
     def from_byte_array(array: bytes) -> str:
         return array.decode("utf-8")
 
-    # Hex/binary work on UTF-8 *bytes*, so every character round-trips.
     @staticmethod
     def to_hex(string: str) -> str:
         return string.encode("utf-8").hex().upper()
@@ -47,7 +45,7 @@ class Convert:
     def to_int(string: str) -> int:
         return int(string)
 
-    to_long = to_int  # aliases instead of duplicate bodies
+    to_long = to_int
 
     @staticmethod
     def to_float(string: str) -> float:

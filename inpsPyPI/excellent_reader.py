@@ -1,8 +1,3 @@
-"""Read/write column data in .xlsx files. Requires: pip install inpsPyPI[excel]
-
-Errors (FileNotFoundError, IndexError, ...) propagate to the caller instead of
-being printed and swallowed.
-"""
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -11,7 +6,7 @@ from contextlib import contextmanager
 try:
     import openpyxl
     from openpyxl.utils import column_index_from_string
-except ImportError as exc:  # openpyxl is an optional extra
+except ImportError as exc:
     raise ImportError(
         "excellent_reader needs openpyxl: pip install inpsPyPI[excel]"
     ) from exc
@@ -23,12 +18,11 @@ def _col_index(column: int | str) -> int:
 
 @contextmanager
 def _open(path: str, *, write: bool = False) -> Iterator["openpyxl.Workbook"]:
-    # read_only is much faster/lighter; wb.close() always runs (no file-handle leak).
     wb = openpyxl.load_workbook(path, read_only=not write)
     try:
         yield wb
         if write:
-            wb.save(path)  # only reached if no exception occurred
+            wb.save(path)
     finally:
         wb.close()
 
@@ -39,7 +33,6 @@ def _sheet_names(wb, index: int | None) -> list[str]:
 
 def _read_column(ws, col: int, skip_rows: int) -> list[str]:
     rows = ws.iter_rows(min_row=skip_rows + 1, min_col=col, max_col=col, values_only=True)
-    # None -> "" instead of the literal string "NONE"
     return ["" if v is None else str(v).upper() for (v,) in rows]
 
 
@@ -64,7 +57,7 @@ def _set(excel_file, column, index, value, skip_rows) -> bool:
     with _open(excel_file, write=True) as wb:
         for n in _sheet_names(wb, index):
             _write_column(wb[n], col, value, skip_rows)
-    return True  # kept for backwards compatibility
+    return True
 
 
 def get_n_column_from_sheet_index(excel_file, index, column, skip_rows=2):

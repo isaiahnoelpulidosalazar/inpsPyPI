@@ -1,15 +1,12 @@
-"""Compute version/tag/release-notes for CI. Writes step outputs + RELEASE_NOTES.md."""
 import os
 import re
 import subprocess
 import tomllib
 from pathlib import Path
 
-# Proper TOML parsing instead of grep/cut
 version = tomllib.loads(Path("pyproject.toml").read_text("utf-8"))["project"]["version"]
 tag = f"inpsPyPI-v{version}"
 
-# '# changes:' convention in __init__.py (recommended next step: CHANGELOG.md)
 init = Path("inpsPyPI/__init__.py").read_text("utf-8")
 m = re.search(r"# changes:\s*\n((?:\s*#\s*-.*\n?)+)", init, re.IGNORECASE)
 changes = (
@@ -18,7 +15,6 @@ changes = (
     else "- No changes specified."
 )
 
-# Check the tag BEFORE building anything
 out = subprocess.run(
     ["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"],
     capture_output=True, text=True, check=True,
