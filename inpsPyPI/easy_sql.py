@@ -1,84 +1,63 @@
 from __future__ import annotations
 
-import re
 import sqlite3
-from collections.abc import Iterator, Sequence
-from contextlib import closing, contextmanager
-
-_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_COLUMN_TYPE = re.compile(r"[\w ()',.\-]+")  # e.g. "INTEGER PRIMARY KEY", "TEXT DEFAULT 'x'"
-
-
-def _ident(name: str) -> str:
-    """Validate + quote an identifier. Placeholders can't parameterize identifiers."""
-    if not _IDENT.fullmatch(name):
-        raise ValueError(f"Invalid SQL identifier: {name!r}")
-    return f'"{name}"'
-
 
 class EasySQL:
-    def __init__(self, dbname: str):
-        self.db_path = f"{dbname}.db"
+    def __init__(self, database_name: str):
+        self.database_name = f"{database_name}.db"
 
-    @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
-        with closing(sqlite3.connect(self.db_path)) as conn:
-            with conn:  # commit on success, rollback on error
-                yield conn
+    def _connection(self):
+        return sqlite3.connect(self.database_name)
 
-    def _execute(self, query: str, params: Sequence = (), fetch: bool = False):
-        with self._connection() as conn:
-            cur = conn.execute(query, params)
-            return cur.fetchall() if fetch else None
+    def _execute(self, query: str, parameters: tuple, fetch: bool):
+        with self._connection() as connection:
+            cursor = connection.cursor()
+            cursor.execute(query, parameters)
+            return cursor.fetchall() if fetch else None
 
-    def create_table(self, table_name: str, columns: dict[str, str]) -> None:
-        for t in columns.values():
-            if not _COLUMN_TYPE.fullmatch(t):
-                raise ValueError(f"Invalid column definition: {t!r}")
-        cols = ", ".join(f"{_ident(k)} {v}" for k, v in columns.items())
-        self._execute(f"CREATE TABLE IF NOT EXISTS {_ident(table_name)} ({cols})")
+    def create_table(self, table: Table):
+        query = f"CREATE TABLE IF NOT EXISTS {table.table_name} ("
+        for column in table.table_columns:
+            query += f"{column} {table.table_columns[column]}, "
+        query = query[:-2]
+        query += ")"
+        result = self._execute(query, (), False)
+        print(result)
 
-    def get_table_values(self, table_name: str):
-        return self._execute(f"SELECT * FROM {_ident(table_name)}", fetch=True)
+    def drop_table(self, table_name: str):
+        query = f"DROP TABLE IF EXISTS {table_name}"
+        result = self._execute(query, (), True)
+        print(result)
 
-    def print_table(self, table_name: str) -> None:
-        rows = self.get_table_values(table_name)
-        if not rows:
-            print(f"Table '{table_name}' is empty.")
-        for row in rows:
-            print(row)
+    def clear_table(self, table_name: str):
+        query = f"DELETE FROM {table_name}"
+        result = self._execute(query, (), True)
+        print(result)
 
-    def insert_to_table(self, table_name: str, values: dict) -> None:
-        cols = ", ".join(_ident(k) for k in values)
-        marks = ", ".join("?" * len(values))
-        self._execute(
-            f"INSERT INTO {_ident(table_name)} ({cols}) VALUES ({marks})",
-            tuple(values.values()),
-        )
+class Table:
+    def __init__(self, table_name: str):
+        self.table_name = table_name
+        self.table_columns = {}
 
-    def insert_many(self, table_name: str, rows: Sequence[dict]) -> None:
-        """One connection + one transaction for N rows (vs N of each)."""
-        if not rows:
-            return
-        keys = list(rows[0])
-        cols = ", ".join(_ident(k) for k in keys)
-        marks = ", ".join("?" * len(keys))
-        with self._connection() as conn:
-            conn.executemany(
-                f"INSERT INTO {_ident(table_name)} ({cols}) VALUES ({marks})",
-                [tuple(r[k] for k in keys) for r in rows],
-            )
+    def add_column(self, column_name: str, column_type: str):
+        self.table_columns[column_name] = column_type
 
-    def delete_from_table(self, table_name: str, conditions: dict) -> None:
-        if not conditions:
-            return
-        where = " AND ".join(f"{_ident(k)} = ?" for k in conditions)
-        self._execute(
-            f"DELETE FROM {_ident(table_name)} WHERE {where}", tuple(conditions.values())
-        )
+class InsertBuilder:
+    def __init__(self, table: Table):
+        self.table = table
+        self.columns = {}
 
-    def clear_table(self, table_name: str) -> None:
-        self._execute(f"DELETE FROM {_ident(table_name)}")
+    def add_column(self, column_name: str, column_value: str):
+        self.columns[column_name] = column_value
 
-    def delete_table(self, table_name: str) -> None:
-        self._execute(f"DROP TABLE IF EXISTS {_ident(table_name)}")
+    def get_query(self):
+        query = f"INSERT INTO {self.table.table_name} ("
+        for column in self.columns:
+            query += f"{column}, "
+        query = query[:-2]
+        query += ") VALUES ("
+        for column in self.columns:
+            query += f"{self.columns[column]}, "
+        query = query[:-2]
+        query += ")"
+        print(query)

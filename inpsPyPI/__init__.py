@@ -10,20 +10,7 @@ except PackageNotFoundError:
     __version__ = "0+unknown"
 
 _MODULE_EXPORTS = {
-    "check": ("Check", "EmailDomainValidator"),
-    "convert": ("Convert",),
     "easy_sql": ("EasySQL",),
-    "excellent_reader": (
-        "get_n_column_from_all_sheets",
-        "get_first_column_from_all_sheets",
-        "get_n_column_from_sheet_index",
-        "get_first_column_from_sheet_index",
-        "set_n_column_from_all_sheets",
-        "set_first_column_from_all_sheets",
-        "set_n_column_from_sheet_index",
-        "set_first_column_from_sheet_index",
-    ),
-    "simple_file_handler": ("SimpleFileHandler",),
 }
 _EXPORTS = {name: mod for mod, names in _MODULE_EXPORTS.items() for name in names}
 __all__ = sorted(_EXPORTS)
@@ -44,20 +31,8 @@ def __dir__():
 
 
 if TYPE_CHECKING:
-    from .check import Check, EmailDomainValidator
-    from .convert import Convert
     from .easy_sql import EasySQL
-    from .excellent_reader import (
-        get_first_column_from_all_sheets,
-        get_first_column_from_sheet_index,
-        get_n_column_from_all_sheets,
-        get_n_column_from_sheet_index,
-        set_first_column_from_all_sheets,
-        set_first_column_from_sheet_index,
-        set_n_column_from_all_sheets,
-        set_n_column_from_sheet_index,
-    )
-    from .simple_file_handler import SimpleFileHandler
 
 # changes:
-# - refactor AI generated code
+# - version 3.0.0 will 100% break all code that previously depended on it
+# - removed all AI-generated code
