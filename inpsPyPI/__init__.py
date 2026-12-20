@@ -10,7 +10,7 @@ except PackageNotFoundError:
     __version__ = "0+unknown"
 
 _MODULE_EXPORTS = {
-    "easy_sql": ("EasySQL",),
+    "easy_sql": ("EasySQL", "Table", "InsertBuilder", "WhereBuilder"),
 }
 _EXPORTS = {name: mod for mod, names in _MODULE_EXPORTS.items() for name in names}
 __all__ = sorted(_EXPORTS)
@@ -31,8 +31,7 @@ def __dir__():
 
 
 if TYPE_CHECKING:
-    from .easy_sql import EasySQL
+    from .easy_sql import EasySQL, Table, InsertBuilder, WhereBuilder
 
 # changes:
-# - version 3.0.0 will 100% break all code that previously depended on it
-# - removed all AI-generated code
+# - updated EasySQL so crud works perfectly

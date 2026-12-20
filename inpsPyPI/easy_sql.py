@@ -26,12 +26,27 @@ class EasySQL:
 
     def drop_table(self, table_name: str):
         query = f"DROP TABLE IF EXISTS {table_name}"
-        result = self._execute(query, (), True)
+        result = self._execute(query, (), False)
         print(result)
 
     def clear_table(self, table_name: str):
         query = f"DELETE FROM {table_name}"
+        result = self._execute(query, (), False)
+        print(result)
+
+    def insert_to_table(self, insert_builder: InsertBuilder):
+        query = insert_builder.get_query()
+        result = self._execute(query, (), False)
+        print(result)
+
+    def get_table_values(self, table_name: str):
+        query = f"SELECT * FROM {table_name}"
         result = self._execute(query, (), True)
+        print(result)
+
+    def delete_from_table(self, where_builder: WhereBuilder):
+        query = where_builder.get_query()
+        result = self._execute(query, (), False)
         print(result)
 
 class Table:
@@ -57,7 +72,32 @@ class InsertBuilder:
         query = query[:-2]
         query += ") VALUES ("
         for column in self.columns:
-            query += f"{self.columns[column]}, "
+            if self.table.table_columns[column] == "TEXT":
+                query += f"'{self.columns[column]}', "
+            elif self.table.table_columns[column] == "BLOB":
+                query += f"X'{self.columns[column]}', "
+            else:
+                query += f"{self.columns[column]}, "
         query = query[:-2]
         query += ")"
-        print(query)
+        return query
+
+class WhereBuilder:
+    def __init__(self, table: Table):
+        self.table = table
+        self.columns = {}
+
+    def add_column(self, column_name: str, column_value: str):
+        self.columns[column_name] = column_value
+
+    def get_query(self):
+        query = f"DELETE FROM {self.table.table_name} WHERE "
+        for column in self.columns:
+            if self.table.table_columns[column] == "TEXT":
+                query += f"{column}='{self.columns[column]}' AND "
+            elif self.table.table_columns[column] == "BLOB":
+                query += f"{column}=X'{self.columns[column]}' AND "
+            else:
+                query += f"{column}={self.columns[column]} AND "
+        query = query[:-5]
+        return query
