@@ -7,7 +7,7 @@
 ## Installation
 
 ```bash
-pip install inpsPyPI            # core library (no third-party dependencies)
+pip install inpsPyPI        # core library (no third-party dependencies)
 ```
 
 Top-level imports are lazy, so `import inpsPyPI` is nearly free; modules load on first use.
